@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лог учёбы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+    :root {
+        --bg: #0f131a;
+        --surface: #171c25;
+        --surface-2: #1d2330;
+        --border: #262c38;
+        --text: #ecedf2;
+        --text-muted: #8992a6;
+        --amber: #e8a33d;
+        --teal: #3fb6a8;
+        --rose: #e2665f;
+        --violet: #8c7ae6;
+        --sky: #5aa9e6;
+        --gold: #d9b44a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', -apple-system, Arial, sans-serif;
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 28px 18px 60px;
+        line-height: 1.5;
+    }
+
+    .eyebrow {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin: 0 0 6px;
+    }
+
+    header h1 {
+        font-size: 22px;
+        margin: 0 0 28px;
+        font-weight: 700;
+    }
+
+    .hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px 24px;
+        margin-bottom: 20px;
+    }
+
+    .hero-number {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 52px;
+        font-weight: 700;
+        color: var(--amber);
+        letter-spacing: -0.02em;
+        line-height: 1;
+    }
+
+    .hero-number span { font-size: 22px; color: var(--text-muted); font-weight: 500; }
+
+    .hero-sub { color: var(--text-muted); font-size: 14px; margin-top: 6px; }
+
+    .status-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    .dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: var(--teal);
+        box-shadow: 0 0 0 0 rgba(63,182,168,0.5);
+        animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+        0%   { box-shadow: 0 0 0 0 rgba(63,182,168,0.45); }
+        70%  { box-shadow: 0 0 0 8px rgba(63,182,168,0); }
+        100% { box-shadow: 0 0 0 0 rgba(63,182,168,0); }
+    }
+
+    .chip-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+    .chip {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    .chip b {
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--text);
+        display: block;
+        font-size: 15px;
+    }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+        margin-bottom: 18px;
+    }
+
+    .card h2 {
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin: 0 0 18px;
+        font-weight: 600;
+    }
+
+    /* --- Лог по дням: свои "строки журнала" вместо стандартного графика --- */
+    .logrow { margin-bottom: 16px; }
+    .logrow:last-child { margin-bottom: 0; }
+
+    .logrow-head {
+        display: flex;
+        justify-content: space-between;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+    .logrow-date { color: var(--text); }
+    .logrow-total { color: var(--text-muted); }
+
+    .logrow-bar {
+        display: flex;
+        height: 10px;
+        border-radius: 5px;
+        overflow: hidden;
+        background: var(--surface-2);
+    }
+    .logrow-seg {
+        height: 100%;
+        transition: width 0.6s ease;
+        width: 0;
+    }
+
+    /* --- Легенда предметов/программ --- */
+    .legend-list { display: flex; flex-direction: column; gap: 10px; }
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+    }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend-name { flex: 1; color: var(--text); }
+    .legend-value {
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--text-muted);
+        font-size: 13px;
+    }
+
+    .chart-wrap { height: 200px; margin-bottom: 20px; }
+
+    details { cursor: pointer; }
+    summary {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-family: 'JetBrains Mono', monospace;
+        padding: 4px 0;
+    }
+    details[open] summary { margin-bottom: 14px; }
+
+    .empty {
+        color: var(--text-muted);
+        font-size: 14px;
+        text-align: center;
+        padding: 20px 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dot { animation: none; }
+        .logrow-seg { transition: none; }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <p class="eyebrow">study_tracker · лог занятий</p>
+    <h1>Твоя учёба под наблюдением</h1>
+</header>
+
+<div class="hero">
+    <div class="hero-number" id="total-time">–<span> </span></div>
+    <div class="hero-sub">времени активной учёбы записано всего</div>
+
+    <div class="chip-row">
+        <div class="chip">Сегодня<b id="today-time">–</b></div>
+        <div class="chip">Дней с записями<b id="active-days">–</b></div>
+    </div>
+
+    <div class="status-row">
+        <span class="dot"></span>
+        <span id="freshness">данные загружаются…</span>
+    </div>
+</div>
+
+<div class="card" id="days-card">
+    <h2>Лог по дням</h2>
+    <div id="days-container"></div>
+</div>
+
+<div class="card" id="subjects-card">
+    <h2>По предметам</h2>
+    <div class="chart-wrap"><canvas id="subjectChart"></canvas></div>
+    <div class="legend-list" id="subjects-legend"></div>
+</div>
+
+<details class="card">
+    <summary>Подробнее — по программам ▾</summary>
+    <div class="chart-wrap"><canvas id="processChart"></canvas></div>
+    <div class="legend-list" id="process-legend"></div>
+</details>
+
+<script>
+    const PALETTE = ["#e8a33d", "#3fb6a8", "#e2665f", "#8c7ae6", "#5aa9e6", "#d9b44a", "#7fd1b9", "#c98bd6"];
+
+    function formatDuration(totalSeconds) {
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        if (hours > 0) return `${hours}ч ${minutes}м`;
+        if (minutes > 0) return `${minutes}м`;
+        return `${totalSeconds}с`;
+    }
+
+    function todayKey() {
+        const d = new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${mm}-${dd}`;
+    }
+
+    function renderLegend(container, labels, values, total) {
+        container.innerHTML = "";
+        labels.forEach((label, i) => {
+            const value = values[i];
+            const percent = total > 0 ? Math.round((value / total) * 100) : 0;
+            const row = document.createElement('div');
+            row.className = 'legend-item';
+            row.innerHTML = `
+                <span class="legend-swatch" style="background:${PALETTE[i % PALETTE.length]}"></span>
+                <span class="legend-name">${label}</span>
+                <span class="legend-value">${formatDuration(value)} · ${percent}%</span>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function renderDoughnut(canvasId, labels, minutesData) {
+        return new Chart(document.getElementById(canvasId), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{ data: minutesData, backgroundColor: PALETTE, borderColor: '#171c25', borderWidth: 2 }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    fetch('/api/stats')
+        .then(r => r.json())
+        .then(data => {
+            const totalSeconds = data.total_seconds;
+
+            if (totalSeconds === 0) {
+                document.querySelector('.hero').innerHTML =
+                    '<div class="empty">Пока нет записей. Запусти combined_tracker.py, чтобы начать лог.</div>';
+                document.getElementById('days-card').style.display = 'none';
+                document.getElementById('subjects-card').style.display = 'none';
+                return;
+            }
+
+            // --- Хиро-цифры ---
+            const [h, m] = [Math.floor(totalSeconds / 3600), Math.floor((totalSeconds % 3600) / 60)];
+            document.getElementById('total-time').innerHTML =
+                h > 0 ? `${h}<span>ч</span> ${m}<span>м</span>` : `${m}<span>м</span>`;
+
+            const today = todayKey();
+            const todaySubjects = data.by_day_subject[today] || {};
+            const todayTotal = Object.values(todaySubjects).reduce((a, b) => a + b, 0);
+            document.getElementById('today-time').textContent = formatDuration(todayTotal);
+            document.getElementById('active-days').textContent = Object.keys(data.by_day_subject).length;
+            document.getElementById('freshness').textContent = 'данные обновлены только что';
+
+            // --- Лог по дням: свои сегментированные строки ---
+            const days = Object.keys(data.by_day_subject).sort().reverse();
+            const allSubjects = Object.keys(data.by_subject);
+            const dayTotals = days.map(day =>
+                Object.values(data.by_day_subject[day]).reduce((a, b) => a + b, 0));
+            const maxDayTotal = Math.max(...dayTotals);
+
+            const daysContainer = document.getElementById('days-container');
+            days.forEach((day, idx) => {
+                const daySubjects = data.by_day_subject[day];
+                const dayTotal = dayTotals[idx];
+                const barWidthPercent = maxDayTotal > 0 ? (dayTotal / maxDayTotal) * 100 : 0;
+
+                const row = document.createElement('div');
+                row.className = 'logrow';
+                row.innerHTML = `
+                    <div class="logrow-head">
+                        <span class="logrow-date">${day}</span>
+                        <span class="logrow-total">${formatDuration(dayTotal)}</span>
+                    </div>
+                    <div class="logrow-bar" style="width:100%">
+                        <div class="logrow-bar-inner" style="display:flex; width:${barWidthPercent}%"></div>
+                    </div>
+                `;
+                daysContainer.appendChild(row);
+
+                const inner = row.querySelector('.logrow-bar-inner');
+                allSubjects.forEach((subject, i) => {
+                    const seconds = daySubjects[subject] || 0;
+                    if (seconds === 0) return;
+                    const seg = document.createElement('div');
+                    seg.className = 'logrow-seg';
+                    seg.style.background = PALETTE[i % PALETTE.length];
+                    seg.style.width = `${(seconds / dayTotal) * 100}%`;
+                    inner.appendChild(seg);
+                });
+            });
+
+            // --- По предметам ---
+            const subjectLabels = Object.keys(data.by_subject);
+            const subjectSeconds = subjectLabels.map(s => data.by_subject[s]);
+            const subjectMinutes = subjectSeconds.map(s => Math.round(s / 60));
+            renderDoughnut('subjectChart', subjectLabels, subjectMinutes);
+            renderLegend(document.getElementById('subjects-legend'), subjectLabels, subjectSeconds, totalSeconds);
+
+            // --- По программам ---
+            const processLabels = Object.keys(data.by_process);
+            const processSeconds = processLabels.map(p => data.by_process[p]);
+            const processMinutes = processSeconds.map(s => Math.round(s / 60));
+            renderDoughnut('processChart', processLabels, processMinutes);
+            renderLegend(document.getElementById('process-legend'), processLabels, processSeconds, totalSeconds);
+        });
+</script>
+</body>
+</html>
